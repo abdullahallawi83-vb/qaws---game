@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#ffffff">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>قوس</title>
+<title>Qaws</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful night arcade, tactile and quick
@@ -43,28 +43,29 @@ input{font:inherit;font-size:22px;text-align:center;letter-spacing:4px;min-heigh
 <canvas id="c"></canvas>
 <div id="msg" class="hide"></div>
 <div id="lobby" class="ov">
-  <h1>قوس</h1>
-  <p class="sub">اسحب قوسك وأطلق الكرة نحو ثقوب عجلة الخصم. وفي الدفاع دوّر عجلتك بإصبعك.</p>
-  <button id="bBot">العب ضد البوت</button>
-  <button id="bNew">غرفة لهاتفين</button>
-  <div class="row"><input id="iCode" maxlength="4" placeholder="رمز" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="bJoin" class="gh">انضمام</button></div>
+  <h1 data-i="title">Qaws</h1>
+  <p class="sub" data-i="tag">Pull your arc and launch the ball into the holes of your rival's wheel. On defence, spin your wheel with your finger.</p>
+  <button id="bBot" data-i="bot">Play vs bot</button>
+  <button id="bNew" data-i="room">Two-phone room</button>
+  <div class="row"><input id="iCode" maxlength="4" placeholder="Code" data-ph="code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="bJoin" class="gh" data-i="join">Join</button></div>
   <p class="err" id="lErr"></p>
-  <p class="small">نظام تنس الطاولة: الشوط إلى 11 بفارق نقطتين، والإرسال يتبدل كل نقطتين (كل نقطة بعد 10–10)، والمباراة من 3 أشواط.</p>
+  <div class="row"><button class="gh" id="lEn" style="min-width:120px">English</button><button class="gh" id="lAr" style="min-width:120px">العربية</button></div>
+  <p class="small" data-i="rules">Table tennis scoring: games to 11, win by 2. Serve switches every 2 points (every point after 10–10). Best of 3 games.</p>
 </div>
 <div id="host" class="ov hide">
-  <p class="sub">امسح الرمز من الهاتف الثاني أو أرسل له الرابط</p>
+  <p class="sub" data-i="scan">Scan the code on the second phone or send it the link</p>
   <div id="qr"></div>
   <div class="code" id="hCode"></div>
-  <button id="bCopy">نسخ الرابط</button>
+  <button id="bCopy" data-i="copy">Copy link</button>
   <p class="link" id="hLink"></p>
-  <p class="small" id="hStat">جارٍ الاتصال…</p>
-  <button class="gh" id="bBack">رجوع</button>
+  <p class="small" id="hStat" data-i="connecting">Connecting…</p>
+  <button class="gh" id="bBack" data-i="back">Back</button>
 </div>
 <div id="end" class="ov hide">
   <h2 id="eT"></h2>
   <p class="sub" id="eS"></p>
-  <button id="bAgain">مباراة جديدة</button>
-  <button class="gh" id="bMenu">القائمة</button>
+  <button id="bAgain" data-i="again">New match</button>
+  <button class="gh" id="bMenu" data-i="menu">Menu</button>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -74,6 +75,12 @@ input{font:inherit;font-size:22px;text-align:center;letter-spacing:4px;min-heigh
 const W=1000,H=1800,R=500,BR=30,NH=6,STEP=Math.PI*2/NH,RH=66,HD=R-0.4*RH,MAXP=260,VMIN=900,VMAX=3000,OMAX=2.4,TAU=Math.PI*2;
 const ART_URL='';
 const $=id=>document.getElementById(id);
+const I18N={"en": {"title": "Qaws", "tag": "Pull your arc and launch the ball into the holes of your rival's wheel. On defence, spin your wheel with your finger.", "bot": "Play vs bot", "room": "Two-phone room", "code": "Code", "join": "Join", "rules": "Table tennis scoring: games to 11, win by 2. Serve switches every 2 points (every point after 10–10). Best of 3 games.", "scan": "Scan the code on the second phone or send it the link", "copy": "Copy link", "connecting": "Connecting…", "back": "Back", "again": "New match", "menu": "Menu", "goal": "Goal!", "save": "Save!", "saved": "Saved", "wonM": "You won the match!", "lostM": "You lost the match", "wonG": "You won the game!", "lostG": "You lost the game", "next": " · next level ", "win": "You win!", "lose": "You lose", "games": "Games ", "botLv": "Bot · level ", "rival": "Rival", "you": "You  ", "pull": "Pull the arc down, then release", "botAim": "Bot is aiming… get your wheel ready", "rivAim": "Rival is aiming… get your wheel ready", "defend": "Defend: swipe left and right", "tapCele": "Tap the screen to celebrate", "lost": "Rival disconnected… waiting for them", "waiting": "Waiting for rival… the match starts when they join", "failHost": "Couldn't connect. Check your internet and create a new room.", "copied": "Copied", "copyBelow": "Copy the link below", "code4": "Enter the 4-character code", "joining": "Joining…", "joined": "Connected… waiting for the host", "failJoin": "Couldn't reach the room. Check the code and that the host is still waiting."}, "ar": {"title": "قوس", "tag": "اسحب قوسك وأطلق الكرة نحو ثقوب عجلة الخصم. وفي الدفاع دوّر عجلتك بإصبعك.", "bot": "العب ضد البوت", "room": "غرفة لهاتفين", "code": "رمز", "join": "انضمام", "rules": "نظام تنس الطاولة: الشوط إلى 11 بفارق نقطتين، والإرسال يتبدل كل نقطتين (كل نقطة بعد 10–10)، والمباراة من 3 أشواط.", "scan": "امسح الرمز من الهاتف الثاني أو أرسل له الرابط", "copy": "نسخ الرابط", "connecting": "جارٍ الاتصال…", "back": "رجوع", "again": "مباراة جديدة", "menu": "القائمة", "goal": "هدف!", "save": "صدّة!", "saved": "اتصدّت", "wonM": "فزت بالمباراة!", "lostM": "خسرت المباراة", "wonG": "فزت بالشوط!", "lostG": "خسرت الشوط", "next": " · المستوى التالي ", "win": "فزت!", "lose": "خسرت", "games": "الأشواط ", "botLv": "البوت · مستوى ", "rival": "الخصم", "you": "أنت  ", "pull": "اسحب القوس للأسفل ثم أفلت", "botAim": "البوت يصوّب… جهّز عجلتك", "rivAim": "الخصم يصوّب… جهّز عجلتك", "defend": "دافع: حرّك إصبعك يمين ويسار", "tapCele": "اضغط على الشاشة للاحتفال", "lost": "انقطع اتصال الخصم… بانتظار عودته", "waiting": "بانتظار الخصم… تبدأ المباراة تلقائياً عند دخوله", "failHost": "تعذّر الاتصال. تأكد من الإنترنت ثم أنشئ غرفة جديدة.", "copied": "تم النسخ", "copyBelow": "انسخ الرابط من الأسفل", "code4": "اكتب الرمز المكوّن من 4 خانات", "joining": "جارٍ الانضمام…", "joined": "متصل… بانتظار صاحب الغرفة", "failJoin": "تعذّر الاتصال بالغرفة. تأكد من الرمز وأن صاحب الغرفة ما زال ينتظر."}};
+let LANG='en';try{LANG=localStorage.getItem('qaws-lang')==='ar'?'ar':'en'}catch(e){}
+const tr=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;
+function applyLang(){const d=document.documentElement;d.lang=LANG;d.dir=LANG==='ar'?'rtl':'ltr';document.title=tr('title');
+  document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=tr(e.dataset.i)});document.querySelectorAll('[data-ph]').forEach(e=>{e.placeholder=tr(e.dataset.ph)});
+  $('lEn').classList.toggle('on',LANG==='en');$('lAr').classList.toggle('on',LANG==='ar')}
 const cv=$('c'),cx=cv.getContext('2d');
 const FONT='"Baloo Bhaijaan 2",system-ui,sans-serif';
 const PAL=['#1f6bff','#14c76a','#ffd86b','#ff8fab','#7cc4ff','#b49bff'];
@@ -135,19 +142,19 @@ function applyResult(res,def,pos){S.score[res.winner]++;S.pt++;
   let hp=pos;if(res.kind==='goal'){const c=center(def),ha=wh[def].th+res.k*STEP;hp={x:c.x+HD*Math.cos(ha),y:c.y+HD*Math.sin(ha)}}
   ball=null;guess=null;trail=[];
   const mine=res.winner===S.me,big=res.kind==='goal'&&mine;
-  S.cele={kind:res.kind,mine,big,t:0,dur:big?2.2:1.25,taps:0,txt:res.kind==='goal'?(mine?'هدف!':'دخلت عليك'):(mine?'صدّة!':'اتصدّت'),col:colFor(res.winner)[3]};
+  S.cele={kind:res.kind,mine,big,t:0,dur:big?2.2:1.25,taps:0,txt:res.kind==='goal'?tr('goal'):(mine?tr('save'):tr('saved')),col:res.kind==='goal'&&!mine?'#e5484d':colFor(res.winner)[3]};
   if(res.kind==='goal'){burst(hp.x,hp.y,big?110:30,big?null:colFor(res.winner)[0],big?1.1:0.6);ring(hp.x,hp.y,big?'#14c76a':colFor(res.winner)[3])}else shatter(pos.x,pos.y);
   shake=big?22:res.kind==='goal'?10:5;sfx(big?'goal':res.kind==='goal'?'conceded':'save');vib(big?[40,50,90]:25);S.phase='cele'}
 function endPoint(){S.cele=null;const g=gameWon();
   if(g){S.games[g]++;S.phase='gend';const win=g===S.me,fin=S.games[g]>=2;
-    S.banner={t:0,g,win,taps:0,txt:fin?(win?'فزت بالمباراة!':'خسرت المباراة'):(win?'فزت بالشوط!':'خسرت الشوط')};
+    S.banner={t:0,g,win,taps:0,txt:fin?(win?tr('wonM'):tr('lostM')):(win?tr('wonG'):tr('lostG'))};
     if(win){burst(W/2,H/2,160,null,1.4);sfx('goal');vib([60,60,120])}}
   else startPoint()}
 function nextGame(){const g=S.banner.g;S.banner=null;
   if(S.games[g]>=2)matchOver(g===S.me);else{S.gameFirst=other(S.gameFirst);S.score={A:0,B:0};startPoint()}}
 function matchOver(win){S.phase='over';let extra='';
-  if(S.mode==='bot'&&win){S.level++;try{localStorage.setItem('qaws-lv',S.level)}catch(e){}extra=' · المستوى التالي '+S.level}
-  $('eT').textContent=win?'فزت!':'خسرت';$('eS').textContent='الأشواط '+S.games[S.me]+' – '+S.games[other(S.me)]+extra;$('end').classList.remove('hide')}
+  if(S.mode==='bot'&&win){S.level++;try{localStorage.setItem('qaws-lv',S.level)}catch(e){}extra=tr('next')+S.level}
+  $('eT').textContent=win?tr('win'):tr('lose');$('eS').textContent=tr('games')+S.games[S.me]+' – '+S.games[other(S.me)]+extra;$('end').classList.remove('hide')}
 
 /* particles */
 function burst(x,y,n,col,pow){for(let i=0;i<n;i++){const a=Math.random()*TAU,s=(250+Math.random()*950)*pow;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,d:0.8+Math.random()*1.1,c:col||PAL[i%PAL.length],r:7+Math.random()*10,sq:Math.random()<0.55,rot:Math.random()*6,vr:(Math.random()-0.5)*14,g:1})}}
@@ -260,14 +267,14 @@ function hud(){cx.setTransform(dpr,0,0,dpr,0,0);if(!S.mode||S.phase==='lobby')re
   cx.font='800 '+fs+'px '+FONT;const sw=cx.measureText(String(S.score[att])).width;
   cx.fillStyle='#ffc533';cx.beginPath();cx.arc(L+sw+14,att===S.me?mid+fs*0.62:mid-fs*0.62,7,0,TAU);cx.fill();
   cx.textAlign='right';const ns=clamp(fs*0.36,13,18);
-  txt((S.mode==='bot'?'البوت · مستوى '+S.level:'الخصم')+'  '+'●'.repeat(S.games[op])+'○'.repeat(2-S.games[op]),Rx,mid-fs*0.5,ns,C_OP[3],700);
-  txt('أنت  '+'●'.repeat(S.games[S.me])+'○'.repeat(2-S.games[S.me]),Rx,mid+fs*0.5,ns,C_ME[3],700);
+  txt((S.mode==='bot'?tr('botLv')+S.level:tr('rival'))+'  '+'●'.repeat(S.games[op])+'○'.repeat(2-S.games[op]),Rx,mid-fs*0.5,ns,C_OP[3],700);
+  txt(tr('you')+'●'.repeat(S.games[S.me])+'○'.repeat(2-S.games[S.me]),Rx,mid+fs*0.5,ns,C_ME[3],700);
   cx.textAlign='center';const cxm=ox+W*sc/2;let h='';
-  if(S.phase==='aim'||S.phase==='flight'){if(att===S.me){if(S.phase==='aim')h='اسحب القوس للأسفل ثم أفلت'}else h=S.phase==='aim'?(S.mode==='bot'?'البوت يصوّب… جهّز عجلتك':'الخصم يصوّب… جهّز عجلتك'):'دافع: حرّك إصبعك يمين ويسار'}
+  if(S.phase==='aim'||S.phase==='flight'){if(att===S.me){if(S.phase==='aim')h=tr('pull')}else h=S.phase==='aim'?(S.mode==='bot'?tr('botAim'):tr('rivAim')):tr('defend')}
   if(h){cx.globalAlpha=0.85;txt(h,cxm,oy+(H-R-120)*sc,clamp(fs*0.42,14,20),'#16203a',700);cx.globalAlpha=1}
   if(S.phase==='cele'&&S.cele){const c=S.cele,t=c.t,k=c.big?1.8:1.1,s=1+0.5*Math.max(0,1-t*5);cx.globalAlpha=clamp((c.dur-t)*3,0,1);
     txt(c.txt,cxm,mid,fs*k*s,c.big?'#1f6bff':c.col);if(c.big&&c.taps>0)txt('×'+c.taps,cxm,mid+fs*1.3,fs*0.7,'#16203a');
-    if(c.big&&t<0.9&&c.taps===0){cx.globalAlpha=0.7;txt('اضغط على الشاشة للاحتفال',cxm,mid+fs*1.3,clamp(fs*0.38,13,18),'#16203a',700)}cx.globalAlpha=1}
+    if(c.big&&t<0.9&&c.taps===0){cx.globalAlpha=0.7;txt(tr('tapCele'),cxm,mid+fs*1.3,clamp(fs*0.38,13,18),'#16203a',700)}cx.globalAlpha=1}
   if(S.phase==='gend'&&S.banner){const b=S.banner,s=1+0.4*Math.max(0,1-b.t*4);cx.fillStyle='rgba(255,255,255,.88)';cx.fillRect(0,mid-fs*1.6,cw,fs*3.2);
     txt(b.txt,cxm,mid-fs*0.35,fs*1.3*s,b.win?'#1f6bff':'#5d6785');txt(S.games[S.me]+' – '+S.games[op],cxm,mid+fs*0.85,fs*0.7,'#16203a')}}
 function draw(){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#ffffff';cx.fillRect(0,0,cw,ch);
@@ -288,7 +295,7 @@ function update(dt,now){shake=Math.max(0,shake-dt*45);updWheels(dt);bot(dt);phys
   if(S.phase==='cele'&&S.cele){S.cele.t+=dt;if(S.cele.t>S.cele.dur)endPoint()}
   if(S.phase==='gend'&&S.banner){S.banner.t+=dt;if(S.banner.t>2.8)nextGame()}
   updParts(dt);
-  const m=$('msg');if(S.mode==='online'&&peerOn&&now-peerAt>9000){m.textContent='انقطع اتصال الخصم… بانتظار عودته';m.classList.remove('hide')}else m.classList.add('hide')}
+  const m=$('msg');if(S.mode==='online'&&peerOn&&now-peerAt>9000){m.textContent=tr('lost');m.classList.remove('hide')}else m.classList.add('hide')}
 function loop(now){const dt=Math.min(0.033,(now-last)/1000);last=now;try{update(dt,now);draw();flush(now)}catch(e){console.error(e)}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
@@ -296,16 +303,19 @@ requestAnimationFrame(loop);
 const linkFor=c=>(ART_URL.indexOf('http')===0?ART_URL:location.href.split('#')[0])+'#'+c;
 $('bBot').onclick=()=>{audioInit();leave();S.mode='bot';S.me='A';resetMatch(S.m+1)};
 $('bNew').onclick=async()=>{audioInit();leave();code=genCode();const link=linkFor(code);
-  $('lobby').classList.add('hide');$('host').classList.remove('hide');$('hCode').textContent=code;$('hLink').textContent=link;$('bCopy').textContent='نسخ الرابط';
+  $('lobby').classList.add('hide');$('host').classList.remove('hide');$('hCode').textContent=code;$('hLink').textContent=link;$('bCopy').textContent=tr('copy');
   const q=$('qr');q.innerHTML='';try{if(window.QRCode){new QRCode(q,{text:link,width:170,height:170,correctLevel:QRCode.CorrectLevel.M});q.classList.remove('hide')}else q.classList.add('hide')}catch(e){q.classList.add('hide')}
-  $('hStat').textContent='جارٍ الاتصال…';const ok=await joinRoom(code,'A');S.phase='wait';
-  $('hStat').textContent=ok?'بانتظار الخصم… تبدأ المباراة تلقائياً عند دخوله':'تعذّر الاتصال. تأكد من الإنترنت ثم أنشئ غرفة جديدة.'};
-$('bCopy').onclick=()=>{const b=$('bCopy');try{navigator.clipboard.writeText(linkFor(code)).then(()=>{b.textContent='تم النسخ'},()=>{b.textContent='انسخ الرابط من الأسفل'})}catch(e){b.textContent='انسخ الرابط من الأسفل'}};
+  $('hStat').textContent=tr('connecting');const ok=await joinRoom(code,'A');S.phase='wait';
+  $('hStat').textContent=ok?tr('waiting'):tr('failHost')};
+$('bCopy').onclick=()=>{const b=$('bCopy');try{navigator.clipboard.writeText(linkFor(code)).then(()=>{b.textContent=tr('copied')},()=>{b.textContent=tr('copyBelow')})}catch(e){b.textContent=tr('copyBelow')}};
 $('bBack').onclick=()=>{leave();$('host').classList.add('hide');$('lobby').classList.remove('hide')};
-async function doJoin(c){const err=$('lErr');if(!/^[a-z0-9]{4}$/.test(c)){err.textContent='اكتب الرمز المكوّن من 4 خانات';return}
-  leave();err.textContent='جارٍ الانضمام…';const ok=await joinRoom(c,'B');S.phase='wait';
-  err.textContent=ok?'متصل… بانتظار صاحب الغرفة':'تعذّر الاتصال بالغرفة. تأكد من الرمز وأن صاحب الغرفة ما زال ينتظر.';if(!ok)leave()}
+async function doJoin(c){const err=$('lErr');if(!/^[a-z0-9]{4}$/.test(c)){err.textContent=tr('code4');return}
+  leave();err.textContent=tr('joining');const ok=await joinRoom(c,'B');S.phase='wait';
+  err.textContent=ok?tr('joined'):tr('failJoin');if(!ok)leave()}
 $('bJoin').onclick=()=>{audioInit();doJoin($('iCode').value.trim().toLowerCase())};
+$('lEn').onclick=()=>{LANG='en';try{localStorage.setItem('qaws-lang',LANG)}catch(e){}applyLang()};
+$('lAr').onclick=()=>{LANG='ar';try{localStorage.setItem('qaws-lang',LANG)}catch(e){}applyLang()};
+applyLang();
 $('iCode').addEventListener('input',()=>{$('lErr').textContent=''});
 $('bAgain').onclick=()=>{audioInit();$('end').classList.add('hide');if(S.mode==='online'){resetMatch(S.m+1)}else{S.mode='bot';resetMatch(S.m+1)}};
 $('bMenu').onclick=()=>{leave();$('end').classList.add('hide');$('lobby').classList.remove('hide')};
