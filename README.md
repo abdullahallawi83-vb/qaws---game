@@ -8,4 +8,4 @@
 
 العب: https://abdullahallawi83-vb.github.io/qaws---game/
 
-الاتصال بين الهاتفين مباشر عبر WebRTC باستخدام [PeerJS](https://peerjs.com).
+الاتصال بين الهاتفين يمر عبر خادم MQTT عام (HiveMQ وEMQX) باستخدام mqtt.js.

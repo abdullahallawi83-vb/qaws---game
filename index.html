@@ -95,7 +95,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(0,122,255,.45);o
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const W=1000,H=1800,R=500,BR=64,NH=5,STEP=Math.PI*2/NH,RH=72,HD=R-0.4*RH,MAXP=260,VMIN=900,VMAX=3000,OMAX=2.4,TAU=Math.PI*2;
@@ -222,10 +222,10 @@ function updWheels(dt){const att=server(),def=other(att),play=['aim','flight','r
 /* online */
 const myCid=Math.random().toString(36).slice(2,10);
 const P={app:'qaws',cid:myCid,side:'A',th:0,match:0,launch:null,result:null,hb:0};
-let peer=null,conn=null,gr=null,dirty=false,lastSend=0,peerAt=0,peerOn=false,code='',hbTimer=null;
+let gr=null,dirty=false,lastSend=0,peerAt=0,peerOn=false,code='',hbTimer=null;
 function push(){dirty=true}
 function flush(now){if(!gr||!dirty||now-lastSend<70)return;lastSend=now;dirty=false;P.th=wh[S.me].th;P.side=S.me;const msg=JSON.parse(JSON.stringify(P));
-  try{if(conn&&conn.open)conn.send(msg)}catch(e){}}
+  const str=JSON.stringify(msg);clients.forEach(cl=>{try{if(cl.connected)cl.publish(topic,str,{qos:0})}catch(e){}})}
 function pick(x){if(!x||typeof x!=='object')return null;if(x.app==='qaws')return x;for(const k of['presence','state','data','payload','value']){if(x[k]&&x[k].app==='qaws')return x[k]}return null}
 function recv(raw){const d=pick(raw);if(!d||d.cid===myCid||d.side===S.me||S.mode!=='online')return;peerAt=performance.now();
   const dm=+d.match||0;
@@ -236,26 +236,17 @@ function recv(raw){const d=pick(raw);if(!d||d.cid===myCid||d.side===S.me||S.mode
   const Rs=d.result;if(Rs&&Rs.m===S.m&&Rs.n===S.pt&&server()!==d.side&&['aim','flight','resolve'].includes(S.phase)){
     const res={winner:Rs.winner==='A'?'A':'B',kind:Rs.kind==='goal'?'goal':'save',k:clamp(+Rs.k|0,-1,NH-1)};
     const pos=guess?guess.pos:ball?{x:ball.x,y:ball.y}:restPt(d.side);applyResult(res,d.side,pos)}}
-function wire(c){c.on('open',()=>{conn=c;gr=c;push()});c.on('data',recv);c.on('close',()=>{if(conn===c){conn=null}});c.on('error',()=>{})}
-const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
-let lastWhy='';
-function joinRoom(c,side){code=c;S.me=side;P.side=side;S.mode='online';peerOn=false;lastWhy='';
-  return new Promise(res=>{if(!window.Peer){lastWhy='net';res(false);return}let done=false;const fin=(v,w)=>{if(!done){done=true;if(w)lastWhy=w;res(v)}};
-    try{
-      if(side==='A'){peer=new Peer('qaws-'+c,ICE);setTimeout(()=>fin(false,'net'),15000);
-        peer.on('open',()=>fin(true));peer.on('connection',k=>{if(conn&&conn.open){k.close();return}wire(k)});
-        peer.on('error',e=>fin(false,'net'))}
-      else{peer=new Peer(ICE);const deadline=performance.now()+30000;let tries=0;
-        const attempt=()=>{if(done||!peer||peer.destroyed)return;tries++;const k=peer.connect('qaws-'+c,{reliable:true});wire(k);
-          k.on('open',()=>fin(true));
-          setTimeout(()=>{if(!done&&!k.open&&performance.now()>deadline)fin(false,tries>1&&lastWhy==='room'?'room':'net')},13000)};
-        peer.on('open',attempt);
-        peer.on('error',e=>{const t=e&&e.type;if(t==='peer-unavailable'){lastWhy='room';if(performance.now()<deadline)setTimeout(attempt,2500);else fin(false,'room')}else if(t!=='disconnected')fin(false,'net')});
-        setTimeout(()=>fin(false,lastWhy||'net'),32000)}
-      peer.on('disconnected',()=>{try{peer&&!peer.destroyed&&peer.reconnect()}catch(e){}})}catch(e){fin(false,'net')}
-    clearInterval(hbTimer);hbTimer=setInterval(()=>{P.hb++;push()},2000)})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect()}catch(e){}}});
-function leave(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null;gr=null;peerOn=false;clearInterval(hbTimer);S.mode=null;S.me='A';S.phase='lobby';ball=null;$('msg').classList.add('hide')}
+const BROKERS=window.QAWS_BROKERS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+let clients=[],topic='',lastWhy='';
+function joinRoom(c,side){code=c;S.me=side;P.side=side;S.mode='online';peerOn=false;lastWhy='';topic='qaws/v1/'+c;
+  return new Promise(res=>{if(!window.mqtt){lastWhy='net';res(false);return}let done=false;const fin=(v,w)=>{if(!done){done=true;if(w)lastWhy=w;res(v)}};
+    BROKERS.forEach((u,i)=>{try{const cl=mqtt.connect(u,{clientId:'qaws_'+myCid+'_'+i,clean:true,connectTimeout:8000,reconnectPeriod:2000,keepalive:20});
+      cl.on('connect',()=>{cl.subscribe(topic,{qos:0},()=>{gr=gr||{};push();fin(true)})});
+      cl.on('message',(t,buf)=>{if(t!==topic)return;try{recv(JSON.parse(buf.toString()))}catch(e){}});
+      cl.on('error',()=>{});clients.push(cl)}catch(e){}});
+    setTimeout(()=>fin(false,'net'),11000);
+    clearInterval(hbTimer);hbTimer=setInterval(()=>{P.hb++;push()},1500)})}
+function leave(){clients.forEach(cl=>{try{cl.end(true)}catch(e){}});clients=[];gr=null;peerOn=false;clearInterval(hbTimer);S.mode=null;S.me='A';S.phase='lobby';ball=null;$('msg').classList.add('hide')}
 const genCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
 
 /* input */
@@ -354,7 +345,7 @@ $('bCopy').onclick=()=>{const b=$('bCopy');try{navigator.clipboard.writeText(lin
 $('bBack').onclick=()=>{leave();$('host').classList.add('hide');$('lobby').classList.remove('hide')};
 async function doJoin(c){const err=$('lErr');if(!/^[a-z0-9]{4}$/.test(c)){err.textContent=tr('code4');return}
   leave();err.textContent=tr('joining');const ok=await joinRoom(c,'B');S.phase='wait';
-  err.textContent=ok?tr('joined'):(lastWhy==='room'?tr('noRoom'):tr('netFail'));if(!ok)leave()}
+  err.textContent=ok?tr('joined'):tr('netFail');if(ok)setTimeout(()=>{if(S.mode==='online'&&S.me==='B'&&!peerOn&&code===c)err.textContent=tr('noRoom')},15000);if(!ok)leave()}
 $('bJoin').onclick=()=>{audioInit();doJoin($('iCode').value.trim().toLowerCase())};
 $('lEn').onclick=()=>{LANG='en';try{localStorage.setItem('qaws-lang',LANG)}catch(e){}applyLang()};
 $('lAr').onclick=()=>{LANG='ar';try{localStorage.setItem('qaws-lang',LANG)}catch(e){}applyLang()};
